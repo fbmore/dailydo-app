@@ -63,7 +63,11 @@
   /* header */
   header.hero { padding:44px 0 8px; text-align:center; }
   .from { display:inline-flex; align-items:center; gap:10px; font-size:14px; color:var(--muted); }
+  .from strong { color:var(--ink); font-weight:600; }
   .avatar { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--acc-soft); color:var(--acc); font-weight:600; font-size:14px; }
+  /* the sender's own photo: a little larger than the initial, with a hairline so pale photos keep their edge */
+  .avatar.photo { width:40px; height:40px; object-fit:cover; background:none; outline:1px solid oklch(0 0 0 / .1); outline-offset:-1px; }
+  @media (prefers-color-scheme: dark) { .avatar.photo { outline-color:oklch(1 0 0 / .1); } }
   h1 { font-family:var(--display); font-weight:600; font-size:clamp(32px,6vw,52px); line-height:1.08; letter-spacing:-.02em; margin:14px auto 0; max-width:820px; text-wrap:balance; }
   .message { position:relative; display:inline-block; margin:20px auto 0; max-width:560px; padding:12px 18px; border-radius:18px 18px 18px 6px;
              background:var(--surface); box-shadow:var(--card-shadow); font-size:16px; text-align:left; text-wrap:pretty; }
@@ -564,7 +568,13 @@
     app.appendChild(w);
 
     var hero = el("header", { class: "hero enter" });
-    if (set.senderName) hero.appendChild(el("div", { class: "from" }, [el("span", { class: "avatar", text: set.senderName.trim().charAt(0).toUpperCase() }), el("span", { text: "Shared by " + set.senderName })]));
+    if (set.senderName) {
+      // The photo is the one the sender set in DailyDo (Settings, Public Profile): a small JPEG inside the page data.
+      var hasPhoto = typeof set.senderPhoto === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(set.senderPhoto);
+      var face = hasPhoto ? el("img", { class: "avatar photo", src: set.senderPhoto, alt: "", width: 40, height: 40 })
+                          : el("span", { class: "avatar", text: set.senderName.trim().charAt(0).toUpperCase() });
+      hero.appendChild(el("div", { class: "from" }, [face, el("span", null, ["Shared by ", el("strong", { text: set.senderName })])]));
+    }
     hero.appendChild(el("h1", { text: set.title || (single && items[0].title) || "Shared from DailyDo" }));
     if (set.message) hero.appendChild(el("div", null, [el("div", { class: "message", text: set.message })]));
     var metaBits = [];
@@ -587,7 +597,7 @@
         el("div", { class: "t", text: "Made with DailyDo" }),
         el("a", { href: "https://apps.apple.com/app/id6751297766", rel: "noopener" }, [el("img", { class: "badge", src: "/appstore-badge.svg", alt: "Download on the App Store" })])
       ]),
-      el("p", { html: "The sender published this page from DailyDo with their own iCloud account; only they can change it. It vanishes when the link expires or the sender stops sharing. DailyDo removes pages reported for breaking its Terms of Use. It isn't listed anywhere; only people with the link can see it." }),
+      el("p", { html: "The sender published this page from DailyDo with their own iCloud account; only they can change it. It vanishes when the link expires or the sender stops sharing. DailyDo removes pages reported for breaking its Terms of Use. It isn't listed anywhere; only people with the link can see it." + (set.senderName ? " The name" + (set.senderPhoto ? " and photo" : "") + " at the top are the ones the sender chose to show." : "") }),
       el("p", null, ["© 2026 FRANCESCO BERTOCCI, LLC · ", el("a", { href: "/privacy.html", text: "Privacy" }), " · ", el("a", { href: "mailto:fbmore+dailydo@gmail.com?subject=" + encodeURIComponent("Report page " + set.id), text: "Report this page" })])
     ]));
 
