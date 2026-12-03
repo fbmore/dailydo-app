@@ -716,22 +716,31 @@
     }).catch(function () { toast("Couldn't download everything"); }).finally(function () { btn.disabled = false; });
   };
   $("#copyLink").onclick = function () {
-    var u = location.href.split("#")[0];
+    var u = shareURL || location.href.split("#")[0];
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast("Link copied"); }, function () { prompt("Copy this link", u); });
   };
 
   // ---- load ----
+  var shareURL = null;
   window.addEventListener("hashchange", function () { location.reload(); });
   var m = location.pathname.match(/\/v\/([A-Za-z0-9_-]{6,80})/);
   var id = m ? m[1] : decodeURIComponent((location.hash || "").slice(1));
   if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) { showState("Nothing here", "This link is missing part of its address. Ask the sender to share it again."); return; }
+  // The link to share is /v/<id>: only that one gets a preview in Messages, WhatsApp and the like
+  // (they never send the part after "#" to the server). Show it in the address bar, so copying it
+  // or using the browser's Share button passes on a link with a preview.
+  if (!/^demo-/.test(id)) {
+    shareURL = "https://getdailydo.com/v/" + id;
+    if (!m && location.hostname === "getdailydo.com") { try { history.replaceState(null, "", "/v/" + id); } catch (e) {} }
+  }
   var src = /^demo-/.test(id) ? "/v-demo/" + id + ".json" : WORKER + "/set/" + encodeURIComponent(id);
   fetch(src, { cache: "no-store" }).then(function (r) {
     if (r.status === 404 || r.status === 410) throw "gone";
     if (!r.ok) throw "error";
     return r.json();
   }).then(function (set) {
-    if (set.expiresAt && new Date(set.expiresAt) < new Date()) throw "gone";
+    if (/^demo-/.test(id)) set.expiresAt = new Date(Date.now() + 6 * 86400000).toISOString(); // demos never expire
+    else if (set.expiresAt && new Date(set.expiresAt) < new Date()) throw "gone";
     render(set);
     if (!/^demo-/.test(id)) fetch(WORKER + "/hit/" + encodeURIComponent(id), { method: "POST", keepalive: true }).catch(function () {});
   }).catch(function (e) {
