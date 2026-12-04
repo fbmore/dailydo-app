@@ -106,15 +106,23 @@ Apple's Standard EULA: https://www.apple.com/legal/internet-services/itunes/dev/
 
 ## App Privacy questionnaire
 
-Answer **"Yes, we collect data"**. The only collector is RevenueCat (purchases). Everything users
-create lives on their device and in their own private CloudKit database, which the developer can't
-read, so it is **not** collected.
+Answer **"Yes, we collect data"**. Everything users create lives on their device and in their own
+private CloudKit database, which the developer can't read, so that is **not** collected. Two things
+are: RevenueCat (purchases), and **published pages**, which are kept in the **public** database of
+DailyDo's iCloud container (`iCloud.com.fbmore.DD`). The developer's server key reads them to show
+the page, and the takedown role can delete them, so Apple counts them as collected even though they
+live in iCloud. Each page record carries its creator's iCloud user ID and the optional "Shared by"
+name, so those types are linked to identity. (Published 2026-12-03.)
 
 | Data type | Collected | Linked to identity | Tracking | Purpose |
 |-----------|-----------|--------------------|----------|---------|
 | Purchases → **Purchase History** | Yes | No | No | App Functionality |
 | Identifiers → **User ID** (RevenueCat anonymous app user ID) | Yes | No | No | App Functionality |
-| Everything else (contact info, location, contacts, user content, browsing, search, usage, diagnostics) | No | — | — | — |
+| Contact Info → **Name** (optional "Shared by" name on a published page) | Yes | Yes | No | App Functionality |
+| User Content → **Photos or Videos** (published photos, videos, profile photo) | Yes | Yes | No | App Functionality |
+| User Content → **Audio Data** (published recordings) | Yes | Yes | No | App Functionality |
+| User Content → **Other User Content** (published notes, checklists, files) | Yes | Yes | No | App Functionality |
+| Everything else (location, contacts, browsing, search, usage, diagnostics) | No | — | — | — |
 
 Rationale, from the audit's data inventory:
 - There's no account, so the anonymous ID can't be tied to a person. That makes it "not linked".
